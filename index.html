@@ -2,102 +2,108 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101a27">
-<title>Japón 2027 · Mapa JR</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Japón 2027 · Mapa ferroviario</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--ink:#172333;--muted:#718096;--paper:#f4f6f8;--panel:#fff;--line:#dce3eb;--accent:#d34b42;--navy:#101a27;--green:#218b72}
+:root{--navy:#101a27;--red:#d34b42;--line:#dce3eb;--muted:#718096}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper)}
+html,body{height:100%;margin:0;font-family:Arial,sans-serif;color:#172333}
 .app{height:100%;display:grid;grid-template-rows:auto 1fr}
-.top{background:var(--navy);color:white;padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand{display:flex;align-items:center;gap:12px}
-.seal{width:38px;height:38px;border-radius:12px;background:#d94e45;display:grid;place-items:center;font-size:21px}
-.eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#aab8c8}
-.top h1{font-size:17px;margin:2px 0 0}
-.sub{font-size:11px;color:#b8c5d3}
+header{background:var(--navy);color:white;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:18px;margin:4px 0}
+header small{color:#b8c5d3}
 .layout{min-height:0;display:grid;grid-template-columns:340px 1fr}
-.side{background:white;border-right:1px solid var(--line);overflow:auto;padding:16px}
-.section{margin-bottom:19px}
-.section h2{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#718096;margin:0 0 10px}
+aside{overflow:auto;padding:16px;background:white;border-right:1px solid var(--line)}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 10px}
+.section{margin-bottom:20px}
 .toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.toggle{border:1px solid var(--line);border-radius:10px;padding:9px;background:#fff;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650}
-.toggle input{accent-color:#d34b42;width:16px;height:16px}
-.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
-.search{width:100%;border:1px solid var(--line);background:#f8fafc;border-radius:10px;padding:11px;font-size:13px}
-.status{font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.5}
-.status.ok{color:#16815e}.status.err{color:#b54740}
-.hotel{border:1px solid var(--line);border-radius:11px;padding:10px;margin:7px 0;cursor:pointer}
-.hotel:hover,.hotel.active{border-color:#d34b42;background:#fff8f7}
-.hotel strong{display:block;font-size:12px;line-height:1.35}
-.hotel small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
-.city{font-size:10px;color:#d34b42;font-weight:750;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
-.lineitem{padding:9px 5px;border-bottom:1px solid #eef1f5;display:flex;align-items:center;gap:9px;font-size:11px}
-.swatch{height:4px;width:22px;border-radius:5px;flex:none}
-.lineitem small{display:block;color:var(--muted);font-size:9px;margin-top:2px}
-.mapwrap{position:relative;min-width:0;min-height:0}
+.toggle,.hotel{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px}
+.toggle{display:flex;align-items:center;gap:7px}
+input[type=checkbox]{accent-color:var(--red)}
+.search{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px}
+.status{font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px}
+.status.err{color:#b54740}
+.hotel{margin:7px 0;cursor:pointer}
+.hotel strong{display:block;font-size:12px}
+.hotel small{display:block;color:var(--muted);margin-top:5px;font-size:10px}
+.city{color:var(--red);font-size:10px;margin-bottom:4px}
+.lineitem{display:flex;align-items:center;gap:8px;padding:9px 3px;border-bottom:1px solid #eef1f5;font-size:11px}
+.lineitem small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
+.swatch{width:22px;height:4px;border-radius:4px;flex:none}
+button{border:0;border-radius:8px;background:var(--navy);color:white;padding:9px 12px;cursor:pointer}
 #map{height:100%;width:100%;background:#e8edf2}
-.maptools{position:absolute;top:12px;right:12px;z-index:800;display:flex;gap:7px;flex-wrap:wrap}
-.mapbtn{background:#fff;border:1px solid #dce3eb;border-radius:10px;padding:9px 11px;font-size:11px;font-weight:700;box-shadow:0 2px 12px #17233318}
-.legend{position:absolute;bottom:18px;left:14px;z-index:800;background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px 12px;box-shadow:0 3px 15px #17233318;font-size:10px;display:grid;gap:7px}
+.mapwrap{position:relative;min-width:0;min-height:0}
+.maptools{position:absolute;z-index:800;top:12px;right:12px;display:flex;gap:7px}
+.legend{position:absolute;bottom:15px;left:15px;z-index:800;background:white;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:10px;display:grid;gap:7px}
 .legend span{display:flex;align-items:center;gap:7px}
-.legend i{width:17px;height:4px;border-radius:3px;display:inline-block}
-.notice{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:850;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:11px;box-shadow:0 2px 12px #17233318;max-width:min(90%,420px);text-align:center}
-.foot{font-size:9px;color:#8996a6;line-height:1.5;margin-top:12px}
-.leaflet-popup-content-wrapper{border-radius:11px}
-.pop-title{font-size:13px;font-weight:750;margin-bottom:4px}
-.pop-sub{font-size:11px;color:#64748b;line-height:1.5}
-.leaflet-tooltip{font-size:10px;font-weight:650;border:0;box-shadow:0 1px 5px #0002}
-.retry{border:0;border-radius:8px;background:#172333;color:white;padding:7px 10px;font-size:11px;font-weight:700;margin-top:8px}
-.loading{display:inline-block;width:11px;height:11px;border:2px solid #d8e0e8;border-top-color:#d34b42;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:5px}
-@keyframes spin{to{transform:rotate(360deg)}}
+.legend i{width:18px;height:4px;display:inline-block;border-radius:4px}
+.notice{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:850;background:white;padding:8px 12px;border-radius:9px;font-size:11px}
 @media(max-width:760px){
-.top{padding:10px 13px}.top h1{font-size:15px}.sub{display:none}
-.layout{grid-template-columns:1fr;grid-template-rows:minmax(48vh,1fr) auto}
-.mapwrap{grid-row:1;min-height:48vh}
-.side{grid-row:2;max-height:47vh;border-right:0;border-top:1px solid var(--line);padding:12px}
-.section{margin-bottom:13px}.hotelsgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.hotel{margin:0;padding:9px}.legend{bottom:9px;left:9px}.maptools{top:9px;right:9px}.foot{display:none}
+.layout{grid-template-columns:1fr;grid-template-rows:52vh auto}
+.mapwrap{grid-row:1}
+aside{grid-row:2;max-height:48vh}
+header small{display:none}
 }
 </style>
 </head>
 <body>
 <div class="app">
-<header class="top">
-<div class="brand"><div class="seal">日</div><div><div class="eyebrow">Viaje a Japón · 2027</div><h1>Japón · Mapa ferroviario JR</h1></div></div>
-<div class="sub">Hoteles · Estaciones · Líneas JR y Shinkansen</div>
+<header>
+<div><small>JAPAN TRIP · 2027</small><h1>Japón · Mapa ferroviario</h1></div>
+<small>Hoteles · Estaciones · Trenes</small>
 </header>
 <main class="layout">
-<aside class="side">
-<div class="section"><h2>Capas</h2><div class="toggles">
-<label class="toggle"><input id="hotelsToggle" type="checkbox" checked><span class="dot" style="background:#d34b42"></span>Hoteles</label>
-<label class="toggle"><input id="linesToggle" type="checkbox" checked><span class="dot" style="background:#218b72"></span>Líneas JR</label>
-<label class="toggle"><input id="stationsToggle" type="checkbox" checked><span class="dot" style="background:#426b9a"></span>Estaciones</label>
-<label class="toggle"><input id="shinkToggle" type="checkbox" checked><span class="dot" style="background:#e59a36"></span>Shinkansen</label>
-</div></div>
-<div class="section"><h2>Buscar estación o línea</h2><input id="search" class="search" placeholder="Tokyo, Kyoto, Tokaido…"><div id="searchStatus" class="status">La búsqueda se activa cuando termine de cargar la red ferroviaria.</div></div>
-<div class="section"><h2>Vuestros hoteles · 5</h2><div id="hotels" class="hotelsgrid"></div></div>
-<div class="section"><h2>Red JR desde OpenStreetMap</h2><div id="networkStatus" class="status"><span class="loading"></span>Conectando con los datos ferroviarios…</div><div id="lineList"></div><button id="reload" class="retry">Actualizar datos JR</button></div>
-<div class="foot">Mapa: OpenStreetMap, con Esri como alternativa. Vías y estaciones: OpenStreetMap mediante Overpass API. Los datos dependen de su cobertura y etiquetado. © OpenStreetMap contributors.</div>
+<aside>
+<div class="section">
+<h2>Capas</h2>
+<div class="toggles">
+<label class="toggle"><input id="hotelsToggle" type="checkbox" checked> Hoteles</label>
+<label class="toggle"><input id="linesToggle" type="checkbox" checked> Convencional</label>
+<label class="toggle"><input id="stationsToggle" type="checkbox" checked> Estaciones</label>
+<label class="toggle"><input id="shinkToggle" type="checkbox" checked> Shinkansen</label>
+</div>
+</div>
+<div class="section">
+<h2>Buscar línea</h2>
+<input id="search" class="search" placeholder="Tokyo, Kyoto, Tokaido…">
+<div id="searchStatus" class="status">Busca una línea por su nombre.</div>
+</div>
+<div class="section">
+<h2>Vuestros hoteles · 5</h2>
+<div id="hotels"></div>
+</div>
+<div class="section">
+<h2>Líneas ferroviarias de Japón</h2>
+<div id="networkStatus" class="status">Preparado para cargar la red ferroviaria.</div>
+<div id="lineList"></div>
+<button id="reload">Actualizar datos</button>
+</div>
+<p class="status">Mapa © OpenStreetMap contributors. Geometrías ferroviarias: fuente Navology, derivadas de OpenStreetMap y MLIT N02.</p>
 </aside>
 <section class="mapwrap">
 <div id="map"></div>
-<div class="maptools"><button class="mapbtn" id="japanBtn">🇯🇵 Todo Japón</button><button class="mapbtn" id="tripBtn">Mi recorrido</button></div>
-<div id="tileNotice" class="notice">Cargando mapa de Japón…</div>
+<div class="maptools">
+<button id="japanBtn">🇯🇵 Todo Japón</button>
+<button id="tripBtn">Mi recorrido</button>
+</div>
+<div id="tileNotice" class="notice">Cargando mapa…</div>
 <div class="legend">
-<span><i style="background:#218b72"></i>JR convencional</span>
-<span><i style="background:#e59a36"></i>Shinkansen</span>
-<span><i style="background:#d34b42;height:9px;width:9px;border-radius:50%"></i>Hotel</span>
-<span><i style="background:#426b9a;height:8px;width:8px;border-radius:50%"></i>Estación JR</span>
+<span><i style="background:#218b72"></i> Tren convencional</span>
+<span><i style="background:#d9433d"></i> Shinkansen</span>
+<span>🔴 Hotel</span>
+<span>🔵 Estación</span>
 </div>
 </section>
 </main>
 </div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
+if(!window.L){$('networkStatus').textContent='No se ha podido cargar Leaflet.';return;}
+
 const hotels=[
 {city:'Osaka',name:'Hotel Keihan Yodoyabashi',address:'2-4-6 Kitahama, Chuo-ku, Osaka, Japan',lat:34.6922,lon:135.503,dates:'16–18 julio'},
 {city:'Kioto',name:'Vessel Hotel Campana Kyoto Gojo',address:'498 Shimomanjujicho, Shimogyo-ku, Kyoto, Japan',lat:34.9951,lon:135.7592,dates:'18–22 julio'},
@@ -105,166 +111,147 @@ const hotels=[
 {city:'Kanazawa',name:'Hotel INTERGATE KANAZAWA',address:'2-5 Takaokacho, Kanazawa, Ishikawa, Japan',lat:36.5653,lon:136.6542,dates:'23–24 julio'},
 {city:'Tokio',name:'Mitsui Garden Hotel Shiodome Italia-gai Tokyo',address:'2-14-24 Higashi-shimbashi, Minato-ku, Tokyo, Japan',lat:35.660283,lon:139.756960,dates:'24–27 julio'}
 ];
-if(!window.L){
-$('tileNotice').textContent='No se ha podido cargar Leaflet desde unpkg. Comprueba la conexión o prueba desde otro navegador.';
-$('networkStatus').textContent='La librería cartográfica no ha cargado.';
-return;
-}
-const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView([36.3,137.4],5);
-const tileNotice=$('tileNotice');let tileIndex=0,activeTile=null;
-const tileSources=[
-{name:'OpenStreetMap',url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',attr:'© OpenStreetMap contributors'},
-{name:'Esri World Street Map',url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',attr:'Tiles © Esri — Sources: Esri, HERE, Garmin, Intermap, (c) OpenStreetMap contributors'}
-];
-function useTile(i){
-if(activeTile)map.removeLayer(activeTile);
-tileIndex=i;const src=tileSources[i];
-activeTile=L.tileLayer(src.url,{maxZoom:19,subdomains:'abcd',attribution:src.attr});
-let errors=0,loaded=0;
-activeTile.on('tileload',()=>{loaded++;if(loaded>=1)tileNotice.textContent='Mapa: '+src.name;});
-activeTile.on('tileerror',()=>{
-errors++;
-if(errors>=2&&loaded===0){
-tileNotice.textContent='No responde '+src.name+'; probando otra fuente…';
-if(tileIndex<tileSources.length-1)setTimeout(()=>useTile(tileIndex+1),500);
-else tileNotice.textContent='No se puede acceder a los mapas. Comprueba la conexión e inténtalo de nuevo.';
-}
-});
-activeTile.addTo(map);
-}
-useTile(0);
-const hotelsLayer=L.layerGroup().addTo(map),railLayer=L.layerGroup().addTo(map),shinkLayer=L.layerGroup().addTo(map),stationLayer=L.layerGroup().addTo(map);
-let railFeatures=[],stationFeatures=[],lineSummary=[];
-function pop(t,s){return `<div class="pop-title">${esc(t)}</div><div class="pop-sub">${esc(s||'')}</div>`}
+
+const map=L.map('map',{preferCanvas:true}).setView([36.3,137.4],5);
+const tile=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+maxZoom:19,attribution:'© OpenStreetMap contributors'
+}).addTo(map);
+tile.on('tileload',()=>{$('tileNotice').textContent='Mapa: OpenStreetMap';});
+tile.on('tileerror',()=>{$('tileNotice').textContent='No se puede cargar el mapa. Comprueba tu conexión.';});
+
+const hotelLayer=L.layerGroup().addTo(map);
+const railLayer=L.layerGroup().addTo(map);
+const shinkLayer=L.layerGroup().addTo(map);
+const stationLayer=L.layerGroup().addTo(map);
+
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function popup(title,sub){return `<b>${esc(title)}</b><br><small>${esc(sub||'')}</small>`;}
+
 hotels.forEach(h=>{
-const m=L.circleMarker([h.lat,h.lon],{radius:9,color:'#fff',weight:2,fillColor:'#d34b42',fillOpacity:1}).bindPopup(pop('🏨 '+h.name,`${h.city} · ${h.dates}\n${h.address}`)).addTo(hotelsLayer);
-const e=document.createElement('div');e.className='hotel';
-e.innerHTML=`<div class="city">${esc(h.city)} · ${esc(h.dates)}</div><strong>${esc(h.name)}</strong><small>${esc(h.address)}</small>`;
-e.addEventListener('click',()=>{map.flyTo([h.lat,h.lon],15);m.openPopup();document.querySelectorAll('.hotel').forEach(x=>x.classList.remove('active'));e.classList.add('active')});
-$('hotels').appendChild(e);
+const marker=L.circleMarker([h.lat,h.lon],{radius:9,color:'#fff',weight:2,fillColor:'#d34b42',fillOpacity:1})
+.bindPopup(popup(h.name,`${h.city} · ${h.dates} · ${h.address}`)).addTo(hotelLayer);
+const el=document.createElement('div');el.className='hotel';
+el.innerHTML=`<div class="city">${esc(h.city)} · ${esc(h.dates)}</div><strong>${esc(h.name)}</strong><small>${esc(h.address)}</small>`;
+el.onclick=()=>{map.flyTo([h.lat,h.lon],15);marker.openPopup();};
+$('hotels').appendChild(el);
 });
-const shinkRe=/新幹線|shinkansen|high.?speed/i;
-const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.nchc.org.tw/api/interpreter'];
-async function fetchOverpass(bounds){
-let lastErr;
-const b=bounds.pad(.06);
-const south=Math.max(30,b.getSouth()).toFixed(4),west=Math.max(128,b.getWest()).toFixed(4);
-const north=Math.min(46,b.getNorth()).toFixed(4),east=Math.min(146,b.getEast()).toFixed(4);
-const box=`(${south},${west},${north},${east})`;
-const query=`[out:json][timeout:60];
-(
-relation["type"="route"]["route"~"^(train|railway)$"]["operator"~"JR|旅客鉄道|Japan Rail|East Japan Railway|Central Japan Railway|West Japan Railway|Kyushu Railway|Hokkaido Railway|Shikoku Railway",i]${box};
-way["railway"~"^(rail|light_rail)$"]["operator"~"JR|旅客鉄道|Japan Rail",i]${box};
-node["railway"~"^(station|halt)$"]["operator"~"JR|旅客鉄道|Japan Rail",i]${box};
-);
-out body;
-way(r);
-out body geom;
-node["railway"~"^(station|halt)$"]["operator"~"JR|旅客鉄道|Japan Rail",i]${box};
-out body;`;
-for(const ep of endpoints){
-try{
-const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),70000);
-const res=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(query),signal:ctrl.signal});
-clearTimeout(timer);
-if(!res.ok)throw Error('HTTP '+res.status);
-const data=await res.json();
-if(!Array.isArray(data.elements))throw Error('Respuesta Overpass inesperada');
-return data;
-}catch(e){lastErr=e;console.warn('Overpass endpoint failed',ep,e);}
+
+const TRACKS_URL='https://navology.app/data/map-tracks.json';
+const GRAPH_URL='https://navology.app/data/rail-graph.json';
+const palette=['#2474b5','#8b5cf6','#e07a2d','#168b70','#c04478','#6b7d32','#3977a8','#a05a2c','#6750a4','#008b8b','#c24b3a','#59708a'];
+const lineLayers=new Map();
+
+function prop(p,keys,fallback=''){
+for(const k of keys)if(p&&p[k]!=null&&String(p[k]).trim())return String(p[k]);
+return fallback;
 }
-throw lastErr||Error('Sin servidores Overpass disponibles');
+function features(data){
+if(Array.isArray(data))return data.flatMap(x=>x.type==='FeatureCollection'?(x.features||[]):[x]);
+if(data?.type==='FeatureCollection')return data.features||[];
+return data?.features||data?.tracks||data?.lines||[];
 }
-function redraw(data){
-railLayer.clearLayers();shinkLayer.clearLayers();stationLayer.clearLayers();
-railFeatures=[];stationFeatures=[];
-const relationForWay=new Map(),groups=new Map();
-(data.elements||[]).filter(x=>x.type==='relation').forEach(rel=>{
-const t=rel.tags||{},name=t['name:en']||t.name||t['name:ja']||t.ref;
-if(!name)return;
-(rel.members||[]).filter(m=>m.type==='way').forEach(m=>relationForWay.set(m.ref,{name,operator:t.operator||'JR',ref:t.ref||'',route:t.route||''}));
-});
-const palette=['#1687c9','#218b72','#8b5cc7','#d17a20','#2878a8','#bd547b','#6c8d32','#5267b8','#b45b32','#168f91'];
-const colorFor=name=>palette[Math.abs([...name].reduce((n,c)=>n+c.codePointAt(0),0))%palette.length];
-for(const el of (data.elements||[])){
-const t=el.tags||{};
-if(el.type==='way'&&Array.isArray(el.geometry)&&el.geometry.length>1){
-const rel=relationForWay.get(el.id);
-const name=rel?.name||t['name:en']||t.name||t['name:ja']||t.ref;
-if(!name)continue;
-const isSh=shinkRe.test([name,t.name,t.ref,t.service,t.usage,rel?.route].filter(Boolean).join(' '));
-const key=(isSh?'shink|':'jr|')+name;
-const coords=el.geometry.map(p=>[p.lat,p.lon]);
-if(!groups.has(key))groups.set(key,{name,isSh,coords:[],layers:[],enabled:true});
-const group=groups.get(key),color=isSh?'#d9433d':colorFor(name);
-const layer=L.polyline(coords,{color,weight:isSh?5.5:4.5,opacity:.96,lineCap:'round',lineJoin:'round'})
-.bindPopup(pop(name,`${rel?.operator||t.operator||'JR'}${rel?.ref?' · '+rel.ref:''}${isSh?' · Shinkansen':' · JR convencional'}`));
-layer.addTo(isSh?shinkLayer:railLayer);group.layers.push(layer);group.coords.push(...coords);
-railFeatures.push({name,operator:rel?.operator||t.operator||'JR',shink:isSh,coords,layer,key});
-}else if(el.type==='node'&&Number.isFinite(el.lat)&&Number.isFinite(el.lon)){
-const railway=t.railway||'';
-if(!/^(station|halt)$/.test(railway))continue;
-const nameJa=t['name:ja']||t.name||'Estación JR',nameEn=t['name:en']||'';
-const marker=L.circleMarker([el.lat,el.lon],{radius:5,color:'#fff',weight:1.5,fillColor:'#285f9e',fillOpacity:1})
-.bindPopup(pop(nameJa,`${nameEn&&nameEn!==nameJa?nameEn+' · ':''}${t.operator||'JR'} · ${railway==='halt'?'Apeadero':'Estación'}`))
-.addTo(stationLayer);
-stationFeatures.push({name:nameEn||nameJa,nameJa,lat:el.lat,lon:el.lon,operator:t.operator||'JR',marker});
+function coordinates(f){
+const g=f.geometry||f;
+if(g.type==='LineString')return g.coordinates;
+if(g.type==='MultiLineString')return g.coordinates.flat();
+return [];
+}
+function isShink(p,n){return /shinkansen|新幹線|bullet train/i.test(n+' '+prop(p,['type','kind','category','service']));}
+
+function buildLineList(){
+const root=$('lineList');root.innerHTML='';
+const q=$('search').value.toLowerCase().trim();
+for(const [name,obj] of lineLayers){
+if(q&&!name.toLowerCase().includes(q))continue;
+const row=document.createElement('label');row.className='lineitem';
+const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.style.accentColor=obj.color;
+cb.onchange=()=>cb.checked?obj.layer.addTo(obj.shink?shinkLayer:railLayer):(obj.shink?shinkLayer:railLayer).removeLayer(obj.layer);
+const sw=document.createElement('span');sw.className='swatch';sw.style.background=obj.color;
+const txt=document.createElement('span');txt.textContent=name;
+const small=document.createElement('small');small.textContent=obj.shink?'Shinkansen':'Tren convencional';
+txt.appendChild(small);row.append(cb,sw,txt);root.appendChild(row);
+row.ondblclick=()=>{const pts=obj.parts.flat().map(c=>[c[1],c[0]]);if(pts.length)map.fitBounds(L.latLngBounds(pts).pad(.12));};
 }
 }
-lineSummary=[...groups.entries()].sort((a,b)=>a[1].name.localeCompare(b[1].name,'ja'));
-$('lineList').innerHTML='';
-if(!lineSummary.length)$('lineList').innerHTML='<div class="status err">No se han encontrado rutas JR en esta zona. Acerca el mapa o vuelve a cargar los datos.</div>';
-lineSummary.slice(0,160).forEach(([key,g])=>{
-const count=g.layers.length,item=document.createElement('label');item.className='lineitem';
-const check=document.createElement('input');check.type='checkbox';check.checked=true;
-const swatch=document.createElement('span');swatch.className='swatch';swatch.style.background=g.isSh?'#d9433d':colorFor(g.name);
-const title=document.createElement('span');title.style.flex='1';title.innerHTML=`${esc(g.name)}<small>${g.isSh?'Shinkansen':'JR convencional'} · ${count} tramos</small>`;
-check.addEventListener('change',()=>{
-g.enabled=check.checked;
-const parent=g.isSh?shinkLayer:railLayer;
-g.layers.forEach(layer=>{if(check.checked)layer.addTo(parent);else parent.removeLayer(layer);});
-});
-title.addEventListener('click',ev=>{ev.preventDefault();if(g.coords.length)map.fitBounds(L.latLngBounds(g.coords).pad(.12));});
-item.append(check,swatch,title);$('lineList').appendChild(item);
+
+function drawStations(graph){
+const nodes=graph?.nodes||graph?.stations||[];
+const arr=Array.isArray(nodes)?nodes:Object.values(nodes);
+arr.forEach(n=>{
+const p=n.properties||n;
+const lat=Number(n.lat??n.latitude??p.lat??p.latitude);
+const lon=Number(n.lon??n.lng??n.longitude??p.lon??p.lng??p.longitude);
+if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+const name=prop(p,['name','name_en','name:en','station_name','name_ja'],'Estación');
+const jp=prop(p,['name_ja','name_jp','name:ja'],'');
+const lines=prop(p,['lines','line_names','routes'],'Estación ferroviaria');
+L.circleMarker([lat,lon],{radius:3,color:'#fff',weight:1,fillColor:'#426b9a',fillOpacity:.9})
+.bindPopup(popup(name,(jp?jp+' · ':'')+lines)).addTo(stationLayer);
 });
 }
-let loadSequence=0;
+
+function render(tracks,graph){
+const grouped=new Map();
+features(tracks).forEach((f,i)=>{
+const p=f.properties||f.tags||{};
+const name=prop(p,['line_name','line','name','name_en','name:en','route_name'],`Línea ferroviaria ${i+1}`);
+const coords=coordinates(f);
+if(!coords||coords.length<2)return;
+if(!grouped.has(name))grouped.set(name,{name,p,parts:[]});
+grouped.get(name).parts.push(coords);
+});
+if(!grouped.size)throw Error('No se han encontrado trazados ferroviarios reconocibles.');
+
+[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name)).forEach((entry,i)=>{
+const shink=isShink(entry.p,entry.name);
+const color=shink?'#d9433d':palette[i%palette.length];
+const group=L.layerGroup();
+entry.parts.forEach(coords=>{
+const points=coords.map(c=>[Number(c[1]),Number(c[0])]).filter(c=>Number.isFinite(c[0])&&Number.isFinite(c[1]));
+if(points.length<2)return;
+L.polyline(points,{color,weight:shink?4:3,opacity:.9})
+.bindPopup(popup(entry.name,prop(entry.p,['operator','company'],'Operador no indicado')+' · '+(shink?'Shinkansen':'Convencional')))
+.addTo(group);
+});
+group.addTo(shink?shinkLayer:railLayer);
+lineLayers.set(entry.name,{layer:group,shink,color,parts:entry.parts});
+});
+drawStations(graph);
+buildLineList();
+$('networkStatus').textContent=`Red cargada: ${lineLayers.size} líneas.`;
+}
+
 async function loadNetwork(){
-const st=$('networkStatus');
-if(map.getZoom()<6){st.className='status';st.textContent='Acerca un poco más el mapa (zoom 6 o superior) para cargar las líneas JR.';return;}
-const seq=++loadSequence;st.className='status';st.innerHTML='<span class="loading"></span>Consultando vías JR de la zona visible…';$('reload').disabled=true;
+$('networkStatus').textContent='Descargando datos ferroviarios…';
+$('reload').disabled=true;
 try{
-const data=await fetchOverpass(map.getBounds());
-if(seq!==loadSequence)return;
-redraw(data);
-const sh=railFeatures.filter(x=>x.shink).length;
-st.className='status ok';st.textContent=`Zona cargada: ${lineSummary.length} líneas identificadas, ${railFeatures.length} tramos y ${stationFeatures.length} estaciones. Fuente OSM.`;
-$('searchStatus').textContent='Busca estaciones JR por nombre u operador en la zona cargada.';
+const [a,b]=await Promise.all([fetch(TRACKS_URL),fetch(GRAPH_URL)]);
+if(!a.ok||!b.ok)throw Error('La fuente de datos no responde.');
+const [tracks,graph]=await Promise.all([a.json(),b.json()]);
+render(tracks,graph);
 }catch(e){
+$('networkStatus').textContent='No se han podido cargar los datos: '+e.message;
 console.error(e);
-if(seq===loadSequence){st.className='status err';st.textContent='No se pudo consultar Overpass. Puede estar saturado o tu conexión bloquearlo. Pulsa «Actualizar datos JR» para reintentar.';}
-}finally{if(seq===loadSequence)$('reload').disabled=false;}
+}finally{$('reload').disabled=false;}
 }
-function setLayer(layer,on){if(on)map.addLayer(layer);else map.removeLayer(layer)}
-$('hotelsToggle').onchange=e=>setLayer(hotelsLayer,e.target.checked);
+
+function setLayer(layer,on){on?map.addLayer(layer):map.removeLayer(layer);}
+$('hotelsToggle').onchange=e=>setLayer(hotelLayer,e.target.checked);
 $('linesToggle').onchange=e=>setLayer(railLayer,e.target.checked);
 $('stationsToggle').onchange=e=>setLayer(stationLayer,e.target.checked);
 $('shinkToggle').onchange=e=>setLayer(shinkLayer,e.target.checked);
 $('japanBtn').onclick=()=>map.flyTo([36.3,138.1],5);
 $('tripBtn').onclick=()=>map.fitBounds(L.latLngBounds(hotels.map(h=>[h.lat,h.lon])),{padding:[40,40],maxZoom:7});
 $('reload').onclick=loadNetwork;
-$('search').addEventListener('input',e=>{
-const q=e.target.value.trim().toLocaleLowerCase();
-if(!q){$('searchStatus').textContent='Busca estaciones JR por nombre u operador.';return;}
-const hits=stationFeatures.filter(s=>s.name.toLocaleLowerCase().includes(q)||s.operator.toLocaleLowerCase().includes(q)).slice(0,100);
-$('searchStatus').textContent=hits.length?`${hits.length} estaciones encontradas.`:'No hay coincidencias entre las estaciones JR descargadas.';
-if(hits.length){map.fitBounds(L.latLngBounds(hits.map(s=>[s.lat,s.lon])).pad(.2));hits[0].marker.openPopup();}
+$('search').addEventListener('input',()=>{
+buildLineList();
+const q=$('search').value.toLowerCase().trim();
+const hit=[...lineLayers.entries()].find(([name])=>name.toLowerCase().includes(q));
+if(q&&hit){const pts=hit[1].parts.flat().map(c=>[c[1],c[0]]);if(pts.length)map.fitBounds(L.latLngBounds(pts).pad(.12));}
 });
 $('tripBtn').click();
-let moveTimer;map.on('moveend',()=>{clearTimeout(moveTimer);moveTimer=setTimeout(loadNetwork,650);});
 loadNetwork();
-window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),250));
+window.addEventListener('resize',()=>setTimeout(()=>map.invalidateSize(),200));
 })();
 </script>
 </body>
