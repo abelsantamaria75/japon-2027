@@ -38,7 +38,7 @@
 <div class="section"><h2>Buscar estación o línea</h2><input id="search" class="search" placeholder="Tokyo, Kyoto, Tokaido…"><div id="searchStatus" class="status">La búsqueda se activa cuando termine de llegar la red ferroviaria.</div></div>
 <div class="section"><h2>Vuestros hoteles · 5</h2><div id="hotels" class="hotelsgrid"></div></div>
 <div class="section"><h2>Líneas JR · activa las que quieras</h2><div class="status">Marca o desmarca cada línea. Pulsa su nombre para acercarte a su recorrido.</div><div id="networkStatus" class="status"><span class="loading"></span>Conectando con los datos ferroviarios…</div><div class="lineactions"><button id="showAllLines" type="button">Mostrar todas</button><button id="hideAllLines" type="button">Ocultar todas</button><button id="clearFocus" type="button">Quitar resaltado</button></div><div id="lineList"></div><button id="reload" class="retry">Actualizar datos JR</button></div>
-<div class="foot">Mapa base: Esri, con alternativas CARTO y OpenStreetMap. Vías y estaciones: OpenStreetMap mediante Overpass API. Los datos dependen de su cobertura y etiquetado. © OpenStreetMap contributors.</div>
+<div class="foot">Mapa base: Esri, con alternativas CARTO y OpenStreetMap. Rutas JR: relaciones ferroviarias etiquetadas como JR en OpenStreetMap mediante Overpass API. La cobertura depende del etiquetado comunitario. © OpenStreetMap contributors.</div>
 </aside><section class="mapwrap"><div id="map"></div><div class="maptools"><button class="mapbtn" id="japanBtn">🇯🇵 Todo Japón</button><button class="mapbtn" id="tripBtn">Mi recorrido</button></div><div id="tileNotice" class="notice">Cargando mapa base…</div><div class="legend"><span><i style="background:#16845b"></i>JR convencional (colores por línea)</span><span><i style="background:#d34b42"></i>Shinkansen</span><span><i style="background:#d34b42;height:9px;width:9px;border-radius:50%"></i>Hotel</span><span><i style="background:#426b9a;height:8px;width:8px;border-radius:50%"></i>Estación JR</span></div></section></main></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
@@ -65,9 +65,41 @@ const linePalette=['#16845b','#276fbf','#8a55a2','#c07825','#168c91','#bd536f','
 function pop(t,s){return `<div class="pop-title">${esc(t)}</div><div class="pop-sub">${esc(s||'')}</div>`}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 hotels.forEach(h=>{const m=L.circleMarker([h.lat,h.lon],{radius:9,color:'#fff',weight:2,fillColor:'#d34b42',fillOpacity:1}).bindPopup(pop('🏨 '+h.name,`${h.city} · ${h.dates}\n${h.address}`)).addTo(hotelsLayer);const e=document.createElement('div');e.className='hotel';e.innerHTML=`<div class="city">${esc(h.city)} · ${esc(h.dates)}</div><strong>${esc(h.name)}</strong><small>${esc(h.address)}</small>`;e.addEventListener('click',()=>{map.flyTo([h.lat,h.lon],15);m.openPopup();document.querySelectorAll('.hotel').forEach(x=>x.classList.remove('active'));e.classList.add('active')});$('hotels').appendChild(e)});
 const jrRe=/\bJR\b|旅客鉄道|JR東|JR東海|JR西|JR九州|JR四国|JR北海道/i;const shinkRe=/新幹線|shinkansen|high.?speed/i;
-const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.nchc.org.tw/api/interpreter'];
-// Fetch only the visible Japan map window; this keeps Overpass requests compact.
-async function fetchOverpass(bounds){let lastErr;const b=bounds.pad(0.08);const south=Math.max(30,b.getSouth()).toFixed(4),west=Math.max(128,b.getWest()).toFixed(4),north=Math.min(46,b.getNorth()).toFixed(4),east=Math.min(146,b.getEast()).toFixed(4);const query=`[out:json][timeout:60];(way["railway"~"^(rail|light_rail)$"]["operator"~"JR|旅客鉄道",i](${south},${west},${north},${east});node["railway"~"^(station|halt)$"]["operator"~"JR|旅客鉄道",i](${south},${west},${north},${east}););out body geom;`;for(const ep of endpoints){try{const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),70000);const res=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(query),signal:ctrl.signal});clearTimeout(timer);if(!res.ok)throw Error('HTTP '+res.status);const data=await res.json();if(!Array.isArray(data.elements))throw Error('Respuesta Overpass inesperada');return data;}catch(e){lastErr=e;console.warn('Overpass endpoint failed',ep,e);}}throw lastErr||Error('Sin servidores Overpass disponibles');}
+const endpoints=[
+ 'https://overpass-api.de/api/interpreter',
+ 'https://overpass.kumi.systems/api/interpreter',
+ 'https://overpass.nchc.org.tw/api/interpreter'
+];
+// Se priorizan las relaciones de rutas ferroviarias JR: muchas vías japonesas no llevan
+// operator=JR en cada tramo, aunque sí pertenecen a una relación de ruta JR.
+async function fetchOverpass(bounds){
+ let lastErr;
+ const b=bounds.pad(0.10);
+ const south=Math.max(30,b.getSouth()).toFixed(4),west=Math.max(128,b.getWest()).toFixed(4);
+ const north=Math.min(46,b.getNorth()).toFixed(4),east=Math.min(146,b.getEast()).toFixed(4);
+ const box=`(${south},${west},${north},${east})`;
+ const query=`[out:json][timeout:60];
+ (
+  relation["type"="route"]["route"~"^(train|railway)$"]["operator"~"JR|旅客鉄道|East Japan Railway|Central Japan Railway|West Japan Railway|Kyushu Railway|Hokkaido Railway|Shikoku Railway",i]${box};
+  way["railway"="rail"]["operator"~"JR|旅客鉄道|East Japan Railway|Central Japan Railway|West Japan Railway|Kyushu Railway|Hokkaido Railway|Shikoku Railway",i]${box};
+  node["railway"~"^(station|halt)$"]["operator"~"JR|旅客鉄道",i]${box};
+ );
+ (._;>;);
+ out body geom;`;
+ for(const ep of endpoints){
+  try{
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),70000);
+   const res=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+    body:'data='+encodeURIComponent(query),signal:ctrl.signal});
+   clearTimeout(timer);
+   if(!res.ok)throw Error('HTTP '+res.status);
+   const data=await res.json();
+   if(!Array.isArray(data.elements))throw Error('Respuesta Overpass inesperada');
+   return data;
+  }catch(e){lastErr=e;console.warn('Overpass endpoint failed',ep,e);}
+ }
+ throw lastErr||Error('Sin servidores Overpass disponibles');
+}
 function lineKey(name,isSh){return (isSh?'shink|':'jr|')+name;}
 function syncLineGroup(group){
  const visible=group.shink?shinkansenVisible:conventionalVisible;
@@ -78,40 +110,56 @@ function syncLineGroup(group){
 function redraw(data){
  railLayer.clearLayers();shinkLayer.clearLayers();stationLayer.clearLayers();
  lineGroups.clear();railFeatures=[];stationFeatures=[];
- const counts=new Map();
+ const counts=new Map(),routeForWay=new Map();
+ // Las relaciones JR aportan el nombre oficial de línea a sus tramos.
+ data.elements.filter(el=>el.type==='relation').forEach(rel=>{
+  const t=rel.tags||{},members=rel.members||[];
+  const name=t['name:ja']||t.name||t['name:en']||t.ref;
+  if(!name)return;
+  members.filter(m=>m.type==='way').forEach(m=>{
+   if(!routeForWay.has(m.ref))routeForWay.set(m.ref,{name,operator:t.operator||'JR',ref:t.ref||'',routeTags:t});
+  });
+ });
  for(const el of data.elements){
   const t=el.tags||{};
   if(el.type==='way'&&Array.isArray(el.geometry)&&el.geometry.length>1){
-   const name=t.name||t['name:en']||t.ref||'Línea JR sin nombre';
-   const isSh=shinkRe.test([t.name,t['name:en'],t.ref,t.service,t.usage,t.highspeed].filter(Boolean).join(' '));
+   const inherited=routeForWay.get(el.id);
+   const name=inherited?.name||t['name:ja']||t.name||t['name:en']||t.ref;
+   if(!name)continue;
+   const operator=inherited?.operator||t.operator||'JR';
+   const combined=[name,t.name,t.ref,inherited?.routeTags?.route].filter(Boolean).join(' ');
+   const isSh=shinkRe.test(combined);
    const key=lineKey(name,isSh),coords=el.geometry.map(p=>[p.lat,p.lon]);
    if(!lineGroups.has(key))lineGroups.set(key,{key,name,shink:isSh,layer:L.layerGroup(),enabled:lineVisibility.has(key)?lineVisibility.get(key):true,coords:[]});
    const group=lineGroups.get(key);
-   const color=isSh?'#d34b42':linePalette[Math.abs([...name].reduce((a,c)=>a+c.charCodeAt(0),0))%linePalette.length];
-   L.polyline(coords,{color:'#ffffff',weight:isSh?10:8,opacity:.96,interactive:false}).addTo(group.layer);
-   const line=L.polyline(coords,{color,weight:isSh?6:4.8,opacity:.96,lineCap:'round',lineJoin:'round'})
-    .bindPopup(pop(name,`${t.operator||'Operador JR'}${t.ref?' · '+t.ref:''}${isSh?' · Shinkansen':' · JR convencional'}`));
+   const color=isSh?'#d43f3a':linePalette[Math.abs([...name].reduce((sum,c)=>sum+c.charCodeAt(0),0))%linePalette.length];
+   const line=L.polyline(coords,{color,weight:isSh?6:4.5,opacity:.94,lineCap:'round',lineJoin:'round'})
+    .bindPopup(pop(name,`${operator}${inherited?.ref?' · '+inherited.ref:''}${isSh?' · Shinkansen':' · JR convencional'}`));
    line.on('click',()=>{focusedLine=group.key;lineGroups.forEach(syncLineGroup);});
    line.addTo(group.layer);group.coords.push(...coords);
-   railFeatures.push({name,operator:t.operator||'JR',shink:isSh,coords,layer:line,key});
+   railFeatures.push({name,operator,shink:isSh,coords,layer:line,key});
    counts.set(key,(counts.get(key)||0)+1);
   }else if(el.type==='node'&&Number.isFinite(el.lat)&&Number.isFinite(el.lon)){
-   const nameJa=t['name:ja']||t.name||'Estación JR',nameEn=t['name:en']||t.name||'';
-   const name=nameEn||nameJa;
-   const marker=L.circleMarker([el.lat,el.lon],{radius:5,color:'#fff',weight:2,fillColor:'#2867a5',fillOpacity:1})
-    .bindPopup(pop(nameJa,`${nameEn&&nameEn!==nameJa?nameEn+' · ':''}${t.operator||'JR'} · ${t.railway==='halt'?'Apeadero':'Estación'}`)).addTo(stationLayer);
-   marker.bindTooltip(nameEn||nameJa,{direction:'top',offset:[0,-5],className:'station-label'});
-   stationFeatures.push({name,lat:el.lat,lon:el.lon,operator:t.operator||'JR',marker});
+   const railway=t.railway||'';
+   const isStation=/^(station|halt|stop)$/.test(railway)||t.public_transport==='station';
+   if(!isStation)continue;
+   // Los nodos proceden de miembros de relaciones JR o llevan operador JR explícito.
+   const nameJa=t['name:ja']||t.name||'Estación JR';
+   const nameEn=t['name:en']||t.name||'';
+   const marker=L.circleMarker([el.lat,el.lon],{radius:5.5,color:'#fff',weight:2,fillColor:'#2867a5',fillOpacity:1})
+    .bindPopup(pop(nameJa,`${nameEn&&nameEn!==nameJa?nameEn+' · ':''}${t.operator||'JR'} · ${railway==='halt'?'Apeadero':'Estación'}`)).addTo(stationLayer);
+   marker.bindTooltip(nameEn||nameJa,{direction:'top',offset:[0,-6],className:'station-label'});
+   stationFeatures.push({name:nameEn||nameJa,nameJa,lat:el.lat,lon:el.lon,operator:t.operator||'JR',marker});
   }
  }
  lineSummary=[...lineGroups.values()].sort((a,b)=>a.name.localeCompare(b.name,'ja'));
  $('lineList').innerHTML='';
- if(!lineSummary.length)$('lineList').innerHTML='<div class="status">No se han encontrado líneas con nombre en esta zona. Prueba a acercar el mapa o actualizar los datos.</div>';
+ if(!lineSummary.length)$('lineList').innerHTML='<div class="status err">No se han recibido rutas JR con nombre en esta zona. Prueba a acercarte o pulsa «Actualizar datos JR».</div>';
  lineSummary.forEach(group=>{
   const count=counts.get(group.key)||0,item=document.createElement('div');item.className='lineitem';
   const check=document.createElement('input');check.type='checkbox';check.checked=group.enabled;
-  check.setAttribute('aria-label','Mostrar '+group.name);check.style.accentColor=group.shink?'#e59a36':'#218b72';
-  const swatch=document.createElement('span');swatch.className='swatch';swatch.style.background=group.shink?'#d34b42':linePalette[Math.abs([...group.name].reduce((a,c)=>a+c.charCodeAt(0),0))%linePalette.length];
+  check.setAttribute('aria-label','Mostrar '+group.name);check.style.accentColor=group.shink?'#d43f3a':'#218b72';
+  const swatch=document.createElement('span');swatch.className='swatch';swatch.style.background=group.shink?'#d43f3a':linePalette[Math.abs([...group.name].reduce((sum,c)=>sum+c.charCodeAt(0),0))%linePalette.length];
   const label=document.createElement('span');label.style.flex='1';label.style.cursor='pointer';
   label.innerHTML=`${esc(group.name)}<small>${group.shink?'Shinkansen':'JR convencional'} · ${count} tramos</small>`;
   check.addEventListener('change',()=>{group.enabled=check.checked;lineVisibility.set(group.key,group.enabled);syncLineGroup(group);});
